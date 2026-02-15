@@ -1,0 +1,7 @@
+{
+  "name": "Maha Kitchen",
+  "description": "A modern, mobile-responsive food delivery e-commerce website with user and admin dashboards, integrated with Firebase.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
