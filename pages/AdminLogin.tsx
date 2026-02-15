@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +5,6 @@ import { ShieldCheck, Lock, Mail, ChevronLeft, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminLogin: React.FC = () => {
-  // Fixed: removed non-existent adminLogin and using parameterized login
   const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -19,13 +17,16 @@ const AdminLogin: React.FC = () => {
     // Requested Credentials: mahakitchen485@gmail.com / maha008
     if (email === 'mahakitchen485@gmail.com' && password === 'maha008') {
       setIsProcessing(true);
-      setTimeout(() => {
-        // Updated to pass the correct admin email so the ProtectedRoute allows access
-        login(email, 'Master Admin'); 
+      try {
+        // Fix: Successfully call the parameterized login method now supported by AuthContext
+        await login(email, 'Master Admin'); 
         toast.success("Welcome back, Master Admin!");
         navigate('/admin');
+      } catch (error) {
+        toast.error("Administrative login failed");
+      } finally {
         setIsProcessing(false);
-      }, 1500);
+      }
     } else {
       toast.error("Invalid Administrative Credentials");
     }
