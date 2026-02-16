@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { FoodItem, FoodCategory } from '../types';
 import { db } from '../firebase';
 import { collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { sanitizeFirestoreData, getSafeErrorMessage } from '../utils/firestore';
 
 const AdminOverview = () => {
   const [isOnline, setIsOnline] = useState(true);
@@ -76,9 +77,18 @@ const ManageMenu = () => {
   useEffect(() => {
     const q = collection(db, "menu");
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const menuData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as FoodItem[];
+      const menuData = snapshot.docs.map(doc => ({ 
+        id: doc.id, 
+        ...sanitizeFirestoreData(doc.data()) 
+      })) as FoodItem[];
       setItems(menuData);
       setLoading(false);
+    }, (err) => {
+      // FIX: Added missing error handler to avoid unhandled promise rejections/crashes
+      const safeMsg = getSafeErrorMessage(err);
+      console.error("Admin ManageMenu Firestore Error:", safeMsg);
+      setLoading(false);
+      toast.error("Failed to load menu items. Access restricted.");
     });
     return () => unsubscribe();
   }, []);

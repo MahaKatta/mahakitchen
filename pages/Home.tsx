@@ -6,6 +6,7 @@ import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.
 import { db } from '../firebase';
 import { GoogleGenAI } from "@google/genai";
 import toast from 'react-hot-toast';
+import { sanitizeFirestoreData, getSafeErrorMessage } from '../utils/firestore';
 
 const CATEGORIES: FoodCategory[] = ['Biryani', 'Meals', 'Starters', 'Drinks', 'Desserts'];
 
@@ -20,12 +21,17 @@ const Home: React.FC = () => {
   useEffect(() => {
     const q = collection(db, "menu");
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const menuData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as FoodItem[];
+      const menuData = snapshot.docs.map(doc => ({ 
+        id: doc.id, 
+        ...sanitizeFirestoreData(doc.data()) 
+      })) as FoodItem[];
       setItems(menuData);
       setLoading(false);
       setError(null);
     }, (err) => {
-      console.error("Home Page Firestore Error:", err);
+      // FIX: Use safe logging to avoid circular reference errors in stringification-prone environments
+      const safeMsg = getSafeErrorMessage(err);
+      console.error("Home Page Firestore Error:", safeMsg);
       setError(err.message);
       setLoading(false);
       if (err.code === 'permission-denied') {
@@ -50,7 +56,7 @@ const Home: React.FC = () => {
       });
       setAiRec(response.text);
     } catch (err) {
-      console.error(err);
+      console.error("AI Generation Error:", err);
       toast.error("AI is busy cooking up ideas, try later!");
     } finally {
       setIsAiLoading(false);
