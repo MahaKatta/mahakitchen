@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FoodItem } from '../types';
-import { Heart, Plus, Clock, Star } from 'lucide-react';
+import { Heart, Plus, Clock, Star, ImageOff } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 interface FoodCardProps {
@@ -9,7 +9,11 @@ interface FoodCardProps {
 
 const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
+  const [imageError, setImageError] = useState(false);
   const wishlisted = isInWishlist(item.id);
+
+  // High-quality fallback if the user provided URL fails
+  const fallbackImage = `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=800&auto=format&fit=crop`;
 
   return (
     <div className="group bg-white rounded-[2.5rem] premium-shadow border border-gray-50 overflow-hidden hover:translate-y-[-10px] transition-all duration-500 flex flex-col h-full premium-shadow-hover relative">
@@ -20,12 +24,21 @@ const FoodCard: React.FC<FoodCardProps> = ({ item }) => {
         </div>
       )}
 
-      <div className="relative aspect-[4/3] overflow-hidden m-4 rounded-[1.8rem]">
-        <img 
-          src={item.imageURL} 
-          alt={item.name} 
-          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[2s]"
-        />
+      <div className="relative aspect-[4/3] overflow-hidden m-4 rounded-[1.8rem] bg-gray-50 flex items-center justify-center">
+        {!imageError ? (
+          <img 
+            src={item.imageURL || fallbackImage} 
+            alt={item.name} 
+            onError={() => setImageError(true)}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[2s]"
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center text-gray-300 space-y-2">
+            <ImageOff className="h-10 w-10" />
+            <span className="text-[10px] font-black uppercase tracking-widest">Image Unavailable</span>
+          </div>
+        )}
+        
         <div className="absolute top-4 left-4 right-4 flex justify-between items-start">
            <span className="bg-white/95 backdrop-blur-md text-brand-600 font-black px-4 py-2 rounded-2xl text-[10px] uppercase tracking-widest shadow-xl border border-white/20">
              {item.category}

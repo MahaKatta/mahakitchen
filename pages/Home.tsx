@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import FoodCard from '../components/FoodCard';
 import { FoodItem, FoodCategory } from '../types';
-import { Sparkles, ArrowRight, Wand2, Star, UtensilsCrossed } from 'lucide-react';
+import { Sparkles, ArrowRight, Wand2, Star, UtensilsCrossed, AlertCircle } from 'lucide-react';
 import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { db } from '../firebase';
 import { GoogleGenAI } from "@google/genai";
+import toast from 'react-hot-toast';
 
 const CATEGORIES: FoodCategory[] = ['Biryani', 'Meals', 'Starters', 'Drinks', 'Desserts'];
 
@@ -12,6 +13,7 @@ const Home: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<FoodCategory | 'All'>('All');
   const [items, setItems] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [aiRec, setAiRec] = useState<string | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
 
@@ -21,26 +23,35 @@ const Home: React.FC = () => {
       const menuData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as FoodItem[];
       setItems(menuData);
       setLoading(false);
-    }, (error) => {
-      console.error("Home Page Firestore Error:", error);
+      setError(null);
+    }, (err) => {
+      console.error("Home Page Firestore Error:", err);
+      setError(err.message);
       setLoading(false);
+      if (err.code === 'permission-denied') {
+        toast.error("Firestore Permission Denied. Check your security rules!");
+      }
     });
     return () => unsubscribe();
   }, []);
 
   const getAiRecommendation = async () => {
-    if (items.length === 0) return;
+    if (items.length === 0) {
+      toast.error("Menu is empty! Add items in Admin first.");
+      return;
+    }
     setIsAiLoading(true);
     try {
       const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      const menuStr = items.map(i => `${i.name}`).join(', ');
+      const menuStr = items.slice(0, 10).map(i => `${i.name}`).join(', ');
       const response = await ai.models.generateContent({
         model: 'gemini-3-flash-preview',
-        contents: `You are a food critic for Maha Kitchen. Recommend a combo from: [${menuStr}]. Describe it in 2 bold, delicious sentences.`,
+        contents: `Recommend a combo from this menu: [${menuStr}]. Keep it mouth-watering and under 25 words.`,
       });
       setAiRec(response.text);
     } catch (err) {
       console.error(err);
+      toast.error("AI is busy cooking up ideas, try later!");
     } finally {
       setIsAiLoading(false);
     }
@@ -55,8 +66,8 @@ const Home: React.FC = () => {
       
       {/* Premium Hero Section */}
       <section className="px-6 md:px-12 pt-6">
-        <div className="max-w-[1600px] mx-auto relative rounded-[4rem] overflow-hidden hero-pattern min-h-[700px] lg:min-h-[850px] flex items-center group premium-shadow">
-          <div className="absolute inset-0 bg-gradient-to-r from-gray-900 via-gray-900/50 to-transparent z-10"></div>
+        <div className="max-w-[1600px] mx-auto relative rounded-[4rem] overflow-hidden hero-pattern min-h-[700px] lg:min-h-[850px] flex items-center group premium-shadow border border-white/5">
+          <div className="absolute inset-0 bg-gradient-to-r from-gray-900 via-gray-900/60 to-transparent z-10"></div>
           
           <div className="relative z-20 w-full lg:w-3/5 p-10 md:p-20 lg:p-32 space-y-12">
             <div className="inline-flex items-center space-x-3 px-6 py-2.5 bg-white/5 backdrop-blur-3xl border border-white/10 rounded-2xl text-brand-400 text-[11px] font-black uppercase tracking-[0.3em] animate-slide-up">
@@ -70,31 +81,31 @@ const Home: React.FC = () => {
               Tradition.
             </h1>
             
-            <p className="text-gray-400 text-lg md:text-2xl max-w-xl font-medium leading-relaxed animate-slide-up" style={{ animationDelay: '0.1s' }}>
+            <p className="text-gray-300 text-lg md:text-2xl max-w-xl font-medium leading-relaxed animate-slide-up" style={{ animationDelay: '0.1s' }}>
               Experience the finest culinary treasures of Maha Kitchen, delivered with passion and precision to your door.
             </p>
             
             {/* AI Recommendation Widget */}
             <div className="bg-white/5 backdrop-blur-3xl border border-white/10 p-10 rounded-[3rem] space-y-6 animate-slide-up max-w-2xl group/ai" style={{ animationDelay: '0.2s' }}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center space-x-4">
-                  <div className="bg-brand-500 p-3 rounded-2xl shadow-xl shadow-brand-500/30">
+                  <div className="bg-brand-500 p-3 rounded-2xl shadow-xl shadow-brand-500/30 shrink-0">
                     <Wand2 className="h-6 w-6 text-white" />
                   </div>
-                  <span className="text-[12px] font-black uppercase text-brand-400 tracking-[0.3em]">AI Chef Selection</span>
+                  <span className="text-[12px] font-black uppercase text-brand-400 tracking-[0.3em] hidden sm:block">AI Selection</span>
                 </div>
                 <button 
                   onClick={getAiRecommendation} 
                   disabled={isAiLoading}
-                  className="text-[10px] font-black uppercase text-white hover:text-brand-500 transition-colors bg-white/10 px-8 py-3 rounded-2xl border border-white/10"
+                  className="text-[10px] font-black uppercase text-white hover:text-brand-500 transition-colors bg-white/10 px-6 py-3 rounded-2xl border border-white/10 shrink-0"
                 >
-                  {isAiLoading ? 'Dreaming...' : 'Get Today\'s Suggestion'}
+                  {isAiLoading ? 'Dreaming...' : 'Get Suggestion'}
                 </button>
               </div>
               {aiRec ? (
                 <p className="text-gray-200 italic font-medium leading-relaxed border-l-4 border-brand-500 pl-8 animate-fade-in text-xl">"{aiRec}"</p>
               ) : (
-                <p className="text-sm text-gray-500 font-bold uppercase tracking-[0.2em] pl-10 opacity-60">Ask our AI Chef for a personalized recommendation!</p>
+                <p className="text-sm text-gray-500 font-bold uppercase tracking-[0.2em] pl-10 opacity-60">Curious what to eat? Ask our AI Chef!</p>
               )}
             </div>
 
@@ -109,11 +120,11 @@ const Home: React.FC = () => {
             </div>
           </div>
           
-          <div className="absolute inset-y-0 right-0 w-full lg:w-1/2 overflow-hidden">
+          <div className="absolute inset-y-0 right-0 w-full lg:w-3/5 overflow-hidden">
             <img 
               src="https://images.unsplash.com/photo-1543353071-873f17a7a088?q=80&w=1600&auto=format&fit=crop" 
               alt="Maha Kitchen Gourmet" 
-              className="w-full h-full object-cover scale-110 group-hover:scale-100 transition-transform duration-[20s] ease-linear opacity-80"
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-[20s] ease-linear opacity-90"
             />
           </div>
         </div>
@@ -168,6 +179,15 @@ const Home: React.FC = () => {
                 <div className="w-24 h-24 border-[10px] border-brand-50 border-t-brand-500 rounded-full animate-spin"></div>
                 <p className="text-[14px] font-black text-gray-400 uppercase tracking-[0.5em]">Firing up the grills...</p>
              </div>
+          ) : error ? (
+            <div className="py-40 text-center bg-red-50 rounded-[5rem] border border-red-100 p-20 space-y-8">
+               <AlertCircle className="h-20 w-20 text-red-500 mx-auto" />
+               <div className="space-y-4">
+                 <h3 className="text-3xl font-black text-gray-900 tracking-tighter">Connection Error</h3>
+                 <p className="text-red-600 font-bold max-w-md mx-auto">{error}</p>
+                 <p className="text-sm text-gray-500 font-medium">Please verify your Firebase project settings and Firestore security rules.</p>
+               </div>
+            </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-12 gap-y-20">
               {filteredItems.length > 0 ? (
@@ -182,7 +202,7 @@ const Home: React.FC = () => {
                     </div>
                     <div className="space-y-4">
                       <h3 className="text-4xl font-black text-gray-900 tracking-tighter">Kitchen is Closed</h3>
-                      <p className="text-gray-400 font-bold text-lg leading-relaxed">We're restocking this category with fresh ingredients. Please choose another selection.</p>
+                      <p className="text-gray-400 font-bold text-lg leading-relaxed">No items found in this category. Admin: try seeding the database from the dashboard!</p>
                     </div>
                   </div>
                 </div>

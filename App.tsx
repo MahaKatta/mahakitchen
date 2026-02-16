@@ -36,7 +36,8 @@ const ConfigGuard = () => (
   </div>
 );
 
-const ProtectedRoute = ({ children, adminOnly = false }: { children: React.ReactNode, adminOnly?: boolean }) => {
+// Fix: Use React.PropsWithChildren to ensure 'children' prop is correctly identified by the compiler
+const ProtectedRoute = ({ children, adminOnly = false }: React.PropsWithChildren<{ adminOnly?: boolean }>) => {
   const { user, loading } = useAuth();
   if (loading) return <div className="h-screen flex items-center justify-center"><div className="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div></div>;
   if (!user) return <Navigate to={adminOnly ? "/admin-login" : "/login"} />;
@@ -62,10 +63,11 @@ const App: React.FC = () => {
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/wishlist" element={<WishlistPage />} />
                 <Route path="/cart" element={<CartPage />} />
-                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-                <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-                <Route path="/orders" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
-                <Route path="/admin/*" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+                {/* Fix: Pass children explicitly as a prop to resolve TS errors in environments where JSX children are not correctly inferred */}
+                <Route path="/profile" element={<ProtectedRoute children={<Profile />} />} />
+                <Route path="/checkout" element={<ProtectedRoute children={<Checkout />} />} />
+                <Route path="/orders" element={<ProtectedRoute children={<OrderTracking />} />} />
+                <Route path="/admin/*" element={<ProtectedRoute adminOnly children={<AdminDashboard />} />} />
               </Routes>
             </main>
             <Footer />
